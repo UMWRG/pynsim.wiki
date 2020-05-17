@@ -3,7 +3,7 @@
 ## Current Pynsim structure 
 
 
-![](https://app.lucidchart.com/documents/view/889b545d-e8cf-4c67-8063-e01a38a46ae6)
+![pynsim](https://user-images.githubusercontent.com/3767327/82147550-79b18b00-9847-11ea-9c8d-9ded9087b219.png)
 
 
 The current implementation of Pynsim allows the user to:
