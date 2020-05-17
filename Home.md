@@ -1,3 +1,5 @@
-Welcome to the pynsim wiki!
+Pynsim wiki!
 
-1. [Multi Scenario Notes](multi-scenario-first-doc)
+In this wiki we will retain all meeting notes and proposals for Pynsim implementation:
+
+1. [Multi Scenario Notes](Multi-scenario-15-May-2020-meeting-notes)
