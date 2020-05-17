@@ -18,7 +18,7 @@ The Pynsim Components (Nodes, Links, Networks and Institutions) can be subclasse
 All together the simulation runs the engines in a predefined order, the same order of the adding, which will operate over the defined components using the passed variables and scenarios.
 
 ## Usage of Pynsim
-Actually the usage of Pynsim in the group is Hybrid, and this is what I got from the meeting.
+Actually the usage of Pynsim in the group seems not properly based upon the design, and this is what I got from the meeting.
 
 1. The user defines a model:
 The engines/models will contain both code and data (variables and scenarios). 
@@ -41,13 +41,14 @@ A multiscenario controller, that acts as a master controller to run indipendent 
 
 ## Proposed solution
 
-At this point, because the engines/models struggle to manage indipendent scenarios, they more need of something that act as a black box storage that will contain:
+At this point, because the engines/models struggle to manage indipendent scenarios, they are in need of something that act as a black box storage, with internal indexes, that will contain:
 - Scenarios for all the engines/models
-- Nodes Status at the start and the end of any timestep in a certain scenario.
+- Nodes Status at the start and the end of all the timesteps for each scenario.
 
 We need to implement a new class “Multiscenario”, which every engine “get” and “set“ data for all the scenarios.
 
 ### Possible implementation
+
 1: In case of shared memory environment for all the engines/models, the class will be instanced as a singleton object, shared by all the engines/models.
 2: In case that the memory is not shared, the class will be instanced as a singleton object exposing an API which will be called synchronously by the various engines.
 
@@ -56,22 +57,21 @@ Let’s keep in mind that what is following defined is executed for every MOEA s
 
 
 ### Setup of the object
-- The object is resetted (if working in indipendent memory space)  or instanced (if working as child process of MOEA)
-Every engine, in its setup phase, will pass to the “multiscenario” object:
-- MOEA current simulation ID
+Every engine, in its setup phase, will pass to the “multiscenario” object (MSO):
+- MOEA current iteration ID
 - Engine ID
 - All the variables defined for the engine
 - All the Scenarios for the engine
 - All the current values for every component (node, link, etc) of the engine.
 
-The object will combine all the scenarios for all the registered engines, creating a multi-scenario table. 
+The MSO will combine all the scenarios for all the registered engines, creating a multi-scenario internal representation. 
 This table will be fully serialized to DB, while the first two timestep rows will be mantained in memory for performance reasons.
 
 ### Simulation run
-Every engine will start each iteration asking to the MSO (multi-scenario object), for each component, the current timestep (the MSO manages them) and the next scenario(the MSO manages them) for this timestep (in the first iteration, “next” means “first”):
+Every engine will start each iteration asking to the MSO, for each component, the current timestep (the MSO manages them) and the next scenario(the MSO manages them) for this timestep (in the first iteration, “next” means “first”), and it will return
 1. the current value of the resource (node, etc)
 2. the next scenario value
-3. Timestep value
+3. current Timestep value
 
 passing:
 
@@ -79,7 +79,7 @@ passing:
 - Engine ID
 - Component ID
 
-Using these values, the engine will replace the component status with the received value, use the current scenario value, and therefore applying itself to the component. 
+Using these values, the engine will setup the component status with the received value, use the current scenario value, and therefore applying itself to the component. 
 Whenever this execution took place, the result is returned the MSO using:
 
 - MOEA iteration ID
@@ -87,12 +87,12 @@ Whenever this execution took place, the result is returned the MSO using:
 - Component ID
 - Final component value
 
-In this way is possible running all the simulations in rows ordering, means all the scenarios for any timestep, before passing to the following timestep.
+In this way is possible running all the simulations in rows ordering, meaning using all the scenarios for any timestep, before passing to the following timestep.
 
-Setting the value of a component in this way will have the meaning of END of the current iteration for the (component, scenario, timestep) N-uple.
+Setting the value of a component in this way will have the meaning of the END of the current iteration for the (component, scenario, timestep) N-uple.
 
 ### Performances
-Because the data matrix can become really big, and the memory could suffer for this, the MSO will always contains the smallest possible set of data in RAM, releasing them to DB whenever they are not needed anymore
+Because the overall data matrix can become really big, and the memory could suffer for this, the MSO will always contains the smallest possible set of data in RAM, releasing them to DB whenever they are not needed anymore
 Ex:
 If we are in this situation:
 - MOEA ID : M
@@ -106,5 +106,10 @@ MSO will hold in memory just data for
 (M, E, C, All scenario(T+2)): these values are preloaded for performances reasons.
 
 All the old data are automatically released from RAM and the next needed data will be loaded automatically from DB when needed.
+
+### Note
+We can deduct that the MSO will act as an arbiter, avoiding the engines to run over too far different timesteps.
+
+Moreover, No engines use data of T-2 and previous when running T iteration.
 
 
