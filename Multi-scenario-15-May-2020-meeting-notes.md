@@ -32,8 +32,8 @@ These nodes are used to store the result of any engine elaboration to be passed 
 
 ### Moea
 
-In the single scenario configuration, this system allows them to provide different variables values at every iteration, whilst using the same scenario in every iteration. This allows the system to find a local best solution comparing the result.
-To improve performances, the library splits every single instance of simulation on different threads, using potentially all the available threads.
+In the single scenario configuration, this system allows them to provide different variables values at every iteration, whilst using the same scenario in every iteration. This allows the system to find a local best solution comparing the results of every iteration.
+To improve performances, the library splits every single instance of simulation on different CPU cores/threads, using potentially all the available cores/threads.
 In this situation parallelizing multi-scenario execution becomes not possible because the MOEA already uses all the HW resources.
 
 A multiscenario controller, that acts as a master controller to run indipendent simulations, is not therefore what they are in need.
@@ -41,7 +41,7 @@ A multiscenario controller, that acts as a master controller to run indipendent 
 
 ## Proposed solution
 
-At this point, because the engines/models struggle to manage indipendent scenarios, they are in need of something that act as a black box storage, with internal indexes, that will contain:
+At this point, because the engines/models struggle to manage indipendent scenarios, they are in need of something that act as a black box storage, with internal indexes, that atcs as a bi-dimensional iterator, that will contain:
 - Scenarios for all the engines/models
 - Nodes Status at the start and the end of all the timesteps for each scenario.
 
@@ -68,10 +68,10 @@ The MSO will combine all the scenarios for all the registered engines, creating 
 This table will be fully serialized to DB, while the first two timestep rows will be mantained in memory for performance reasons.
 
 ### Simulation run
-Every engine will start each iteration asking to the MSO, for each component, the current timestep (the MSO manages them) and the next scenario(the MSO manages them) for this timestep (in the first iteration, “next” means “first”), and it will return
-1. the current value of the resource (node, etc)
+Every engine will start each iteration asking to the MSO, for each component, the next timestep (the MSO manages them) and the next scenario(the MSO manages them) for this timestep (in the first iteration, “next” means “first”), and it will return:
+1. the current status of the resource (node, etc) for the Nuple (iteration, timestep, scenario)
 2. the next scenario value
-3. current Timestep value
+3. the next Timestep value
 
 passing:
 
@@ -85,7 +85,7 @@ Whenever this execution took place, the result is returned the MSO using:
 - MOEA iteration ID
 - Engine ID
 - Component ID
-- Final component value
+- Final status of the component
 
 In this way is possible running all the simulations in rows ordering, meaning using all the scenarios for any timestep, before passing to the following timestep.
 
@@ -108,8 +108,8 @@ MSO will hold in memory just data for
 All the old data are automatically released from RAM and the next needed data will be loaded automatically from DB when needed.
 
 ### Note
-We can deduct that the MSO will act as an arbiter, avoiding the engines to run over too far different timesteps.
+We can deduct that the MSO will act as an arbiter, avoiding the engines to run on timesteps that are too far from each other.
 
-Moreover, No engines use data of T-2 and previous when running T iteration.
+Moreover, no engines use any data of the T-2 timestep, and all the previous ones, when running the T iteration.
 
 
