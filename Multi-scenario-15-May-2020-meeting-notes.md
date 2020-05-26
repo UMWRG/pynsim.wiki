@@ -106,8 +106,8 @@ OR
 ```python
 #inside engine X
 flow = 2
-engineid = get_engine_id()???
-self.moea_data_manager.set('flow', self.id, flow, self.simulation.MOEAID)
+engineid = self.id
+self.moea_data_manager.set('flow', engineid, flow, self.simulation.MOEAID)
 ```
 
 ### Performances
