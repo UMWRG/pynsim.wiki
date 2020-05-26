@@ -91,6 +91,25 @@ In this way is possible running all the simulations in rows ordering, meaning us
 
 Setting the value of a component in this way will have the meaning of the END of the current iteration for the (component, scenario, timestep) N-uple.
 
+### Possible ways to set data on a node
+```python
+#inside engine X
+node.flow = 2
+#in the node
+def __setattr__(self, value):
+    #somehow get the engine X
+    engineid = get_engine_id()???
+    self.moea_data_manager('flow', engineid, value, self.simulation.MOEAID)
+```
+OR
+
+```python
+#inside engine X
+flow = 2
+engineid = get_engine_id()???
+self.moea_data_manager.set('flow', self.id, flow, self.simulation.MOEAID)
+```
+
 ### Performances
 Because the overall data matrix can become really big, and the memory could suffer for this, the MSO will always contains the smallest possible set of data in RAM, releasing them to DB whenever they are not needed anymore
 Ex:
