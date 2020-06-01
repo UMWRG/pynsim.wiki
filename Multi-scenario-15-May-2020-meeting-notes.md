@@ -131,4 +131,31 @@ We can deduct that the MSO will act as an arbiter, avoiding the engines to run o
 
 Moreover, no engines use any data of the T-2 timestep, and all the previous ones, when running the T iteration.
 
+# EDIT 1 june 2020
+
+After the call, we realized that the PynSim component are used to create new component inside the engines. 
+
+The PynSim native components are used just as exchange buffers.
+
+
+----
+
+MInutes:
+
+iteration are ALWAYS done inside the same timesteps
+
+
+add a class inside the simulator object (that is shared between all engines) to:
+- store the scenarios
+- trigger a node evaluation start => The node status will be replaced with the right values for the current evaluation
+- trigger a node evaluation end => The node status will be saved in order to be used by the next timestep evaluation
+
+- No need to store all the history of each node. This is a job done by the single engine in case they need it.
+- Using multiple iterations of the single evaluation will be needed to restore the initial value of the node multiple time.
+
+As said we just need 2 timesteps of data: 
+1. current status
+2. resulting status of evaluation 
+
+
 
